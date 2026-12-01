@@ -180,7 +180,12 @@ class VaultStore:
                 ),
             )
             conn.execute("DELETE FROM findings WHERE scan_id = ?", (scan.id,))
+            # Defensive: same finding id twice would trip PRIMARY KEY (scan_id, id).
+            seen_ids: set[str] = set()
             for finding in scan.findings:
+                if finding.id in seen_ids:
+                    continue
+                seen_ids.add(finding.id)
                 conn.execute(
                     """
                     INSERT INTO findings (

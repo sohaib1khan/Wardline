@@ -20,6 +20,7 @@ from wardline.core.models import (
     PluginStatus,
     Scan,
     Severity,
+    dedupe_findings,
 )
 from wardline.core.profiles import resolve_plugin_names
 from wardline.core.scoring import build_scores, build_summary
@@ -118,7 +119,8 @@ async def run_scan(
         host=host_info.hostname,
         plugin_results=plugin_results,
     )
-    findings = correlated.findings
+    # Nmap vulners (and similar) can emit the same CVE twice; Vault PK forbids it.
+    findings = dedupe_findings(correlated.findings)
 
     finished = datetime.now(UTC)
     summary = build_summary(findings)

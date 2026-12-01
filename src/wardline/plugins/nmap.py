@@ -226,6 +226,7 @@ def _parse_nmap_xml(xml_text: str, *, scan_id: str, host: str, plugin: str) -> l
                     evidence=location,
                 )
             )
+            seen_cves: set[str] = set()
             for script in port_el.findall("script"):
                 if script.get("id") != "vulners":
                     continue
@@ -234,6 +235,10 @@ def _parse_nmap_xml(xml_text: str, *, scan_id: str, host: str, plugin: str) -> l
                     cve = elems.get("id") or ""
                     if not cve.startswith("CVE-"):
                         continue
+                    # Vulners nests the same CVE under multiple CPE tables.
+                    if cve in seen_cves:
+                        continue
+                    seen_cves.add(cve)
                     try:
                         cvss = float(elems.get("cvss") or 0)
                     except ValueError:

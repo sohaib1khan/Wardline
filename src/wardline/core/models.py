@@ -115,6 +115,25 @@ class Finding(BaseModel):
         return self
 
 
+def dedupe_findings(findings: list[Finding]) -> list[Finding]:
+    """Keep first occurrence of each finding id (plugin+rule+location).
+
+    Plugins like Nmap vulners can emit the same CVE twice for one port; the
+    Vault index uses PRIMARY KEY (scan_id, id) and must not see duplicates.
+    """
+    seen: set[str] = set()
+    unique: list[Finding] = []
+    for finding in findings:
+        fid = finding.id or make_finding_id(finding.plugin, finding.rule_id, finding.location)
+        if fid in seen:
+            continue
+        seen.add(fid)
+        if not finding.id:
+            finding.id = fid
+        unique.append(finding)
+    return unique
+
+
 class HostInfo(BaseModel):
     hostname: str
     distro: str = ""

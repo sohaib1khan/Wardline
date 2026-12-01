@@ -104,3 +104,24 @@ def test_load_by_suffix(tmp_path: Path) -> None:
     store.save(scan)
     loaded = store.load_scan(scan.id[-10:])
     assert loaded.id == scan.id
+
+
+def test_save_tolerates_duplicate_finding_ids(tmp_path: Path) -> None:
+    """Nmap vulners can emit the same CVE twice; index must not raise."""
+    store = VaultStore(tmp_path / "vault")
+    scan = _scan()
+    dup = Finding(
+        scan_id=scan.id,
+        host=scan.host.hostname,
+        plugin="ss_baseline",
+        rule_id="SS-LISTEN-8080-tcp",
+        category=Category.NETWORK,
+        severity=Severity.MEDIUM,
+        title="duplicate row",
+        location="192.0.2.10:8080",
+    )
+    assert dup.id == scan.findings[0].id
+    scan.findings.append(dup)
+    path = store.save(scan)
+    assert (path / "scan.json").is_file()
+    assert store.list_scans()[0].scan_id == scan.id

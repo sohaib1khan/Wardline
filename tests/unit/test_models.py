@@ -19,6 +19,7 @@ from wardline.core.models import (
     Scan,
     Severity,
     Verdict,
+    dedupe_findings,
     make_finding_id,
     truncate_evidence,
 )
@@ -51,6 +52,16 @@ def test_finding_id_changes_when_location_changes() -> None:
     a = _finding(location="pkg@1")
     b = _finding(location="pkg@2")
     assert a.id != b.id
+
+
+def test_dedupe_findings_keeps_first() -> None:
+    a = _finding(title="first")
+    b = _finding(title="duplicate same id")
+    c = _finding(location="other@1", title="different")
+    out = dedupe_findings([a, b, c])
+    assert len(out) == 2
+    assert out[0].title == "first"
+    assert out[1].title == "different"
 
 
 def test_evidence_truncated_to_4kb() -> None:

@@ -113,6 +113,36 @@ def test_nmap_xml_and_scope_refusal() -> None:
     assert opts["refused_targets"] == ["198.51.100.50"]
 
 
+def test_nmap_dedupes_repeated_cve_under_multiple_cpes() -> None:
+    from wardline.plugins.nmap import _parse_nmap_xml
+
+    xml = """<?xml version="1.0"?>
+    <nmaprun><host>
+      <address addr="127.0.0.1"/>
+      <ports><port protocol="tcp" portid="22">
+        <state state="open"/>
+        <script id="vulners" output="dup">
+          <table key="cpe:/a:openbsd:openssh:9.2">
+            <table>
+              <elem key="id">CVE-2024-6387</elem>
+              <elem key="cvss">8.1</elem>
+            </table>
+          </table>
+          <table key="cpe:/a:openbsd:openssh:9.2p1">
+            <table>
+              <elem key="id">CVE-2024-6387</elem>
+              <elem key="cvss">8.1</elem>
+            </table>
+          </table>
+        </script>
+      </port></ports>
+    </host></nmaprun>
+    """
+    findings = _parse_nmap_xml(xml, scan_id=SCAN, host=HOST, plugin="nmap")
+    cves = [f for f in findings if f.rule_id == "CVE-2024-6387"]
+    assert len(cves) == 1
+
+
 def test_openscap_failed_rules() -> None:
     raw = (FIX / "openscap" / "results.xml").read_text(encoding="utf-8")
     result = OpenScapPlugin().parse(raw, 2, scan_id=SCAN, host=HOST)
